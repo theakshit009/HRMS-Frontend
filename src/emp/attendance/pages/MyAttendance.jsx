@@ -46,7 +46,11 @@ const MyAttendance = () => {
 
       const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const res = await axios.get(`${baseUrl}/api/v1/attendance/monthly`, {
-        params: { month: monthIndex, year }
+        params: { 
+          month: monthIndex, 
+          year,
+          employeeId: user?.employeeId // Added employeeId here
+        }
       });
       const data = res.data;
 
