@@ -13,13 +13,18 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     // Check locally stored auth on initial load
     const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
+    const storedUser = localStorage.getItem('user');
     
-    if (token && role) {
-      // Typically, you'd make a /me request to validate the token here
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      setUser({ role });
-      setIsAuthenticated(true);
+    if (token && storedUser) {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        setUser(parsedUser);
+        setIsAuthenticated(true);
+      } catch (error) {
+        console.error("Auth hydration error:", error);
+        localStorage.clear();
+      }
     }
     
     setLoading(false);
@@ -27,7 +32,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = (userData, token) => {
     localStorage.setItem('token', token);
-    localStorage.setItem('role', userData.role);
+    localStorage.setItem('user', JSON.stringify(userData));
     localStorage.setItem('isAuthenticated', 'true');
     
     axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -37,7 +42,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
-    localStorage.removeItem('role');
+    localStorage.removeItem('user');
     localStorage.removeItem('isAuthenticated');
     
     delete axios.defaults.headers.common['Authorization'];

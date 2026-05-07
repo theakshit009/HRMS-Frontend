@@ -33,9 +33,11 @@ const MyAttendance = () => {
   const [isFetchingMore, setIsFetchingMore] = useState(false);
 
   useEffect(() => {
-    fetchMyAttendance(1, true);
+    if (user?.employeeId) {
+      fetchMyAttendance(1, true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth]);
+  }, [selectedMonth, user?.employeeId]);
 
   const fetchMyAttendance = async (pageNumber = 1, resetData = false) => {
     setLoading(true);
