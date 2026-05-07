@@ -14,6 +14,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // === Public Pages ===
 import LoginPage from './auth/pages/LoginPage';
+import ForgotPasswordPage from './auth/pages/ForgotPasswordPage';
 
 // === HR Pages ===
 import HRDashboard from './hr/dashboard/pages/HRDashboard';
@@ -50,6 +51,7 @@ function App() {
         {/* ---- Public Routes ---- */}
         {/* Exposed openly; internal redirects logic typically handled conditionally inside LoginPage on mount if already authenticated */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         {/* ---- Root Check ---- */}
         {/* Redirects based on user profile and auth state */}
