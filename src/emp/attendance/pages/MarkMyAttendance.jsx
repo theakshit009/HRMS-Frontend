@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Webcam from 'react-webcam';
 import * as faceapi from 'face-api.js';
-import { Camera, Wifi, CheckCircle2, XCircle, Loader2, ScanFace, Clock } from 'lucide-react';
+import { Camera, Wifi, CheckCircle2, XCircle, Loader2, ScanFace, Clock, RefreshCw, AlertTriangle } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
@@ -43,7 +43,47 @@ const MarkMyAttendance = () => {
   const [modelsLoaded, setModelsLoaded] = useState(false);
   
   const [todayStatus, setTodayStatus] = useState(null);
-  const [preChecks, setPreChecks] = useState({ time: 'pending', network: 'pending' });
+  const [preChecks, setPreChecks] = useState({ 
+    time: 'checking', 
+    network: 'checking',
+    timeMessage: '',
+    networkMessage: '',
+    detectedIp: '',
+    canMark: false,
+    checking: true
+  });
+
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+  const runPreChecks = useCallback(async () => {
+    setPreChecks(prev => ({ ...prev, time: 'checking', network: 'checking', checking: true }));
+    try {
+      const res = await axios.get(`${baseUrl}/api/v1/attendance/pre-check`);
+      const { network, time, canMarkAttendance } = res.data;
+
+      setPreChecks({
+        time: time?.allowed ? 'success' : 'fail',
+        network: network?.allowed ? 'success' : 'fail',
+        timeMessage: time?.message || '',
+        networkMessage: network?.message || '',
+        detectedIp: network?.detectedIp || '',
+        canMark: Boolean(canMarkAttendance),
+        checking: false
+      });
+    } catch (error) {
+      console.error("Attendance pre-check error:", error);
+      const errMsg = error.response?.data?.message || "Failed to reach server pre-check";
+      setPreChecks({
+        time: 'fail',
+        network: 'fail',
+        timeMessage: errMsg,
+        networkMessage: errMsg,
+        detectedIp: '',
+        canMark: false,
+        checking: false
+      });
+    }
+  }, [baseUrl]);
 
   useEffect(() => {
     const loadModels = async () => {
@@ -73,7 +113,6 @@ const MarkMyAttendance = () => {
   useEffect(() => {
     const fetchTodayStatus = async () => {
       try {
-        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
         const res = await axios.get(`${baseUrl}/api/v1/attendance/today-status`);
         setTodayStatus(res.data);
       } catch (error) {
@@ -83,21 +122,14 @@ const MarkMyAttendance = () => {
       }
     };
     fetchTodayStatus();
-  }, []);
+  }, [baseUrl]);
 
-  // Simulate Pre-checks once models and status are loaded
+  // Run real pre-checks against backend
   useEffect(() => {
-    if (modelsLoaded && todayStatus && !todayStatus.marked) {
-      const runChecks = async () => {
-        setPreChecks(p => ({ ...p, time: 'checking' }));
-        await new Promise(r => setTimeout(r, 800));
-        setPreChecks(p => ({ ...p, time: 'success', network: 'checking' }));
-        await new Promise(r => setTimeout(r, 1200));
-        setPreChecks(p => ({ ...p, network: 'success' }));
-      };
-      runChecks();
+    if (todayStatus && !todayStatus.marked) {
+      runPreChecks();
     }
-  }, [modelsLoaded, todayStatus]);
+  }, [todayStatus, runPreChecks]);
 
   const videoConstraints = {
     width: 720,
@@ -108,17 +140,22 @@ const MarkMyAttendance = () => {
   const captureAndVerify = useCallback(async () => {
     if (status === 'verifying' || status === 'success') return;
 
+    if (!preChecks.canMark) {
+      if (preChecks.network !== 'success') {
+        toast.error(preChecks.networkMessage || "Office network mismatch");
+      } else if (preChecks.time !== 'success') {
+        toast.error(preChecks.timeMessage || "Outside allowed attendance shift window");
+      } else {
+        toast.error("Attendance pre-checks not passed yet.");
+      }
+      return;
+    }
+
     setStatus('verifying');
     const imageSrc = webcamRef.current.getScreenshot();
     
     if (!imageSrc) {
       toast.error("Failed to capture image. Check camera permissions.");
-      setStatus('idle');
-      return;
-    }
-
-    if (preChecks.network !== 'success') {
-      toast.error("Pre-checks not completed yet.");
       setStatus('idle');
       return;
     }
@@ -267,9 +304,19 @@ const MarkMyAttendance = () => {
 
             {/* Network Overlay Tag */}
             {!todayStatus?.marked && (
-              <div className={`absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 backdrop-blur-md border ${preChecks.network === 'success' ? 'bg-slate-900/60 border-slate-700/50 text-emerald-400' : 'bg-slate-900/60 border-slate-700/50 text-slate-300'}`}>
-                  <Wifi size={14} className={preChecks.network === 'checking' ? 'animate-pulse' : ''} />
-                  {preChecks.network === 'success' ? `Network: Office_WiFi_5G (Verified)` : 'Verifying Network...'}
+              <div className={`absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 backdrop-blur-md border ${
+                preChecks.network === 'success' 
+                  ? 'bg-slate-900/80 border-emerald-500/40 text-emerald-300' 
+                  : preChecks.network === 'fail'
+                  ? 'bg-slate-900/80 border-rose-500/40 text-rose-300'
+                  : 'bg-slate-900/60 border-slate-700/50 text-slate-300'
+              }`}>
+                  <Wifi size={14} className={preChecks.checking ? 'animate-pulse' : ''} />
+                  {preChecks.checking 
+                    ? 'Verifying network & shift timing...' 
+                    : preChecks.network === 'success' 
+                    ? `Office Network Authorized (${preChecks.detectedIp || 'OK'})` 
+                    : `Unauthorized Network (${preChecks.detectedIp || 'Mismatch'})`}
               </div>
             )}
          </div>
@@ -282,27 +329,64 @@ const MarkMyAttendance = () => {
                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6">Attendance Controls</h3>
                
                <div className="flex-1 flex flex-col gap-4 justify-center">
-                  {/* Pre-check List */}
+                  {/* Real Pre-check List */}
                   {!todayStatus?.marked && (
                     <div className="flex flex-col gap-3 mb-2 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                       <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-600 font-medium">Time Sync</span>
-                          {preChecks.time === 'pending' ? <Clock size={16} className="text-slate-300"/> :
-                           preChecks.time === 'checking' ? <Loader2 size={16} className="animate-spin text-blue-500"/> :
-                           <CheckCircle2 size={16} className="text-emerald-500"/>}
+                       <div className="flex items-center justify-between">
+                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Live Pre-Checks</span>
+                         <button 
+                           type="button"
+                           onClick={runPreChecks}
+                           disabled={preChecks.checking}
+                           title="Re-run verification"
+                           className="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 hover:underline disabled:opacity-50"
+                         >
+                           <RefreshCw size={12} className={preChecks.checking ? 'animate-spin' : ''} />
+                           Re-check
+                         </button>
                        </div>
-                       <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-600 font-medium">Office Network</span>
-                          {preChecks.network === 'pending' ? <Wifi size={16} className="text-slate-300"/> :
-                           preChecks.network === 'checking' ? <Loader2 size={16} className="animate-spin text-blue-500"/> :
-                           <CheckCircle2 size={16} className="text-emerald-500"/>}
+
+                       {/* Time Window Check */}
+                       <div className="flex flex-col gap-1 border-t border-slate-200/60 pt-2.5">
+                         <div className="flex items-center justify-between text-sm">
+                            <span className="text-slate-700 font-medium flex items-center gap-2">
+                              <Clock size={16} className={preChecks.time === 'success' ? 'text-emerald-500' : preChecks.time === 'fail' ? 'text-rose-500' : 'text-slate-400'}/> 
+                              Shift Window
+                            </span>
+                            {preChecks.time === 'checking' ? <Loader2 size={16} className="animate-spin text-blue-500"/> :
+                             preChecks.time === 'success' ? <span className="text-xs font-bold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14}/> Active</span> :
+                             <span className="text-xs font-bold text-rose-600 flex items-center gap-1"><XCircle size={14}/> Closed</span>}
+                         </div>
+                         {preChecks.timeMessage && (
+                            <p className={`text-[11px] leading-tight ${preChecks.time === 'success' ? 'text-emerald-700' : 'text-rose-600 font-medium'}`}>
+                              {preChecks.timeMessage}
+                            </p>
+                         )}
+                       </div>
+
+                       {/* Office Network Check */}
+                       <div className="flex flex-col gap-1 border-t border-slate-200/60 pt-2.5">
+                         <div className="flex items-center justify-between text-sm">
+                            <span className="text-slate-700 font-medium flex items-center gap-2">
+                              <Wifi size={16} className={preChecks.network === 'success' ? 'text-emerald-500' : preChecks.network === 'fail' ? 'text-rose-500' : 'text-slate-400'}/> 
+                              Office Network
+                            </span>
+                            {preChecks.network === 'checking' ? <Loader2 size={16} className="animate-spin text-blue-500"/> :
+                             preChecks.network === 'success' ? <span className="text-xs font-bold text-emerald-600 flex items-center gap-1"><CheckCircle2 size={14}/> Authorized</span> :
+                             <span className="text-xs font-bold text-rose-600 flex items-center gap-1"><XCircle size={14}/> Mismatch</span>}
+                         </div>
+                         {preChecks.networkMessage && (
+                            <p className={`text-[11px] leading-tight ${preChecks.network === 'success' ? 'text-emerald-700' : 'text-rose-600 font-medium'}`}>
+                              {preChecks.networkMessage}
+                            </p>
+                         )}
                        </div>
                     </div>
                   )}
 
                   <button
                     onClick={captureAndVerify}
-                    disabled={status === 'verifying' || status === 'success' || preChecks.network !== 'success' || !modelsLoaded || todayStatus?.marked}
+                    disabled={status === 'verifying' || status === 'success' || !preChecks.canMark || !modelsLoaded || todayStatus?.marked}
                     className={`w-full py-5 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all shadow-md active:scale-95 group ${
                       status === 'success' 
                         ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed hidden' 
@@ -312,6 +396,19 @@ const MarkMyAttendance = () => {
                      <Camera size={28} className="group-hover:scale-110 transition-transform" />
                      <span className="font-bold tracking-wide">Capture & Verify Check-In</span>
                   </button>
+
+                  {!preChecks.canMark && !todayStatus?.marked && !preChecks.checking && (
+                    <div className="flex items-start gap-1.5 text-xs text-rose-600 font-medium px-1 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                      <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                      <span>
+                        {preChecks.network !== 'success' && preChecks.time !== 'success'
+                          ? 'Cannot mark: Office network mismatch and shift window closed.'
+                          : preChecks.network !== 'success'
+                          ? 'Cannot mark: Please connect to the authorized office network.'
+                          : 'Cannot mark: Current time is outside authorized shift hours.'}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Informational UI */}
                   <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-4 mt-6">
