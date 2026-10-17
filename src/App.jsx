@@ -21,6 +21,7 @@ import HRDashboard from './hr/dashboard/pages/HRDashboard';
 import AddEmployee from './hr/onboarding/pages/AddEmployee';
 import AllAttendande from './hr/attendance/pages/AllAttendande';
 import ManualAttendance from './hr/attendance/pages/ManualAttendance';
+import AttendanceSettings from './hr/attendance/pages/AttendanceSettings';
 
 // === Employee Pages ===
 import MarkMyAttendance from './emp/attendance/pages/MarkMyAttendance';
@@ -66,10 +67,11 @@ function App() {
             <Route path="/hr/onboarding" element={<AddEmployee />} />
             <Route path="/hr/all-attendance" element={<AllAttendande />} />
             <Route path="/hr/manual-attendance" element={<ManualAttendance />} />
+            <Route path="/hr/attendance-settings" element={<AttendanceSettings />} />
           </Route>
 
-          {/* Group: Employee Only Paths */}
-          <Route element={<ProtectedRoute allowedRoles={['Employee']} />}>
+          {/* Group: Employee & HR Common Paths */}
+          <Route element={<ProtectedRoute allowedRoles={['Employee', 'HR']} />}>
             <Route path="/emp/face-attendance" element={<MarkMyAttendance />} />
             <Route path="/emp/my-attendance" element={<MyAttendance />} />
             <Route path="/emp/profile" element={<MyProfile />} />

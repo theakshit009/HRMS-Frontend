@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Search, Filter, Download, ChevronLeft, ChevronRight, 
-  MoreHorizontal, FileText, X, Clock, MapPin, ScanFace, Edit 
+  MoreHorizontal, FileText, X, Clock, MapPin, ScanFace, Edit, Sliders 
 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
@@ -123,12 +124,20 @@ const AllAttendande = () => {
           <h1 className="text-3xl font-bold text-slate-800">Master Attendance</h1>
           <p className="text-slate-500 mt-1">Review, filter, and track daily check-ins for all employees.</p>
         </div>
-        <button 
-          onClick={handleExport}
-          className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors shadow-sm text-sm font-medium"
-        >
-          <Download size={16} /> Export to CSV
-        </button>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/hr/attendance-settings"
+            className="flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors shadow-sm text-sm font-semibold"
+          >
+            <Sliders size={16} /> Office & Timing Settings
+          </Link>
+          <button 
+            onClick={handleExport}
+            className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-800 transition-colors shadow-sm text-sm font-medium"
+          >
+            <Download size={16} /> Export to CSV
+          </button>
+        </div>
       </div>
 
       {/* Control Bar (Filters) */}

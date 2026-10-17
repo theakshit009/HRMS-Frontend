@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Users, CheckCircle, Clock, UserPlus, ArrowUpRight, ArrowDownRight, Activity } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, CheckCircle, Clock, UserPlus, ArrowUpRight, ArrowDownRight, Activity, Sliders } from 'lucide-react';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -89,9 +90,17 @@ const HRDashboard = () => {
           <h1 className="text-3xl font-bold text-slate-800">HR Dashboard</h1>
           <p className="text-slate-500 mt-1">Overview of today's attendance and company metrics.</p>
         </div>
-        <button className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm font-medium">
-          <Activity size={16} /> Generate Report
-        </button>
+        <div className="flex items-center gap-3">
+          <Link 
+            to="/hr/attendance-settings"
+            className="flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors shadow-sm text-sm font-semibold"
+          >
+            <Sliders size={16} /> Office & Timing Settings
+          </Link>
+          <button className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors shadow-sm text-sm font-medium">
+            <Activity size={16} /> Generate Report
+          </button>
+        </div>
       </div>
 
       {/* Stats Grid */}

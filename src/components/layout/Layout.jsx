@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X, Sliders } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const Layout = () => {
@@ -75,6 +75,28 @@ const Layout = () => {
                 className={({isActive}) => `block px-4 py-2 flex items-center gap-3 rounded-lg transition-all ease-in-out ${isActive ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
               >
                 Manual Attendance
+              </NavLink>
+              <NavLink 
+                to="/hr/attendance-settings" 
+                onClick={() => setIsSidebarOpen(false)}
+                className={({isActive}) => `block px-4 py-2 flex items-center gap-3 rounded-lg transition-all ease-in-out ${isActive ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
+              >
+                Attendance Settings
+              </NavLink>
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-4 ml-2">My Self Service</div>
+              <NavLink 
+                to="/emp/face-attendance" 
+                onClick={() => setIsSidebarOpen(false)}
+                className={({isActive}) => `block px-4 py-2 flex items-center gap-3 rounded-lg transition-all ease-in-out ${isActive ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
+              >
+                Mark Face Attendance
+              </NavLink>
+              <NavLink 
+                to="/emp/my-attendance" 
+                onClick={() => setIsSidebarOpen(false)}
+                className={({isActive}) => `block px-4 py-2 flex items-center gap-3 rounded-lg transition-all ease-in-out ${isActive ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
+              >
+                My Attendance History
               </NavLink>
             </>
           ) : (
